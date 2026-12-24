@@ -1,9 +1,10 @@
 // FileSik page.
-// Sends the chosen file to server.py, which runs the C++ program, and shows
-// the byte counts that come back. No counting happens in this file.
+// Gives the chosen file to our C++ code (src/web.cpp, compiled to
+// filesik.wasm) and shows the byte counts. The counting happens in C++, inside
+// the browser, so the file never leaves the computer.
 "use strict";
 
-const MAX_BYTES = 100 * 1024 * 1024; // keep equal to MAX_BYTES in server.py
+const MAX_BYTES = 100 * 1024 * 1024;
 const TOP_COUNT = 8;
 
 const byId = (id) => document.getElementById(id);
@@ -159,7 +160,53 @@ function showError(message) {
   byId("error").hidden = message === "";
 }
 
-// ---------- Sending the file ----------
+// ---------- Running the C++ code ----------
+
+// Loads filesik.wasm the first time it is needed. After a failed download the
+// next file tries again.
+let cppPromise = null;
+
+function loadCpp() {
+  if (!cppPromise) {
+    cppPromise = (async () => {
+      const response = await fetch("filesik.wasm");
+      if (!response.ok) throw new Error(`filesik.wasm: ${response.status}`);
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer());
+      instance.exports._initialize();
+      return instance.exports;
+    })();
+    cppPromise.catch(() => { cppPromise = null; });
+  }
+  return cppPromise;
+}
+
+// Copies the file into C++ memory piece by piece and lets C++ count each piece.
+async function countBytes(cpp, file) {
+  cpp.filesik_start();
+  const size = cpp.filesik_buffer_size();
+  const buffer = new Uint8Array(cpp.memory.buffer, cpp.filesik_buffer(), size);
+  const reader = file.stream().getReader();
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    for (let start = 0; start < value.length; start += size) {
+      const piece = value.subarray(start, start + size);
+      buffer.set(piece);
+      cpp.filesik_count(piece.length);
+    }
+    total += value.length;
+  }
+
+  const counts = [];
+  for (let byte = 0; byte < 256; byte++) {
+    const count = cpp.filesik_get(byte);
+    if (count > 0) counts.push({ byte, count });
+  }
+  return { totalBytes: total, counts };
+}
+
+// ---------- Handling a chosen file ----------
 
 async function analyze(file) {
   if (busy) return;
@@ -174,16 +221,16 @@ async function analyze(file) {
   byId("status").textContent = `Counting bytes in ${file.name}`;
   let done = "";
   try {
-    const response = await fetch("/api/analyze", { method: "POST", body: file });
-    const result = await response.json();
-    if (!response.ok) {
-      showError(result.error);
+    const cpp = await loadCpp().catch(() => null);
+    if (!cpp) {
+      showError("FileSik could not load its counting code. Check your connection, then choose the file again.");
     } else {
+      const result = await countBytes(cpp, file);
       showResult(file, result);
       if (result.totalBytes === 0) done = "This file is empty, so there are no bytes to count.";
     }
   } catch {
-    showError("FileSik could not send this file. Check that server.py is still running in the terminal, then try again.");
+    showError(`FileSik could not read ${file.name}. Check that it still exists and is not open in another program.`);
   } finally {
     busy = false;
     chooseButton.removeAttribute("aria-disabled");
@@ -224,5 +271,5 @@ document.addEventListener("drop", (event) => {
 
 showReadout();
 if (location.protocol === "file:") {
-  showError("Run “python server.py” in the terminal and open http://localhost:8000. The page needs it to reach the C++ program.");
+  showError("Run “python server.py” in the terminal and open http://localhost:8000. The page cannot load the C++ code when it is opened as a file.");
 }
