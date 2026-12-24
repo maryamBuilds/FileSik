@@ -1,0 +1,183 @@
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* All colors of the page are here. Change them only in this block.
+   (The tab icon, icon.svg, has its own copy of --accent.) */
+:root {
+  color-scheme: light;
+  --page: #ffffff;         /* background */
+  --text: #231820;         /* normal text */
+  --text-soft: #62535d;    /* small labels and hints */
+  --accent: #74305a;       /* button, second headline line, map squares, bars, links */
+  --accent-hover: #5a2246; /* button under the mouse */
+  --on-accent: #ffffff;    /* text on top of the accent color */
+  --cell: #f6eff3;         /* empty cells of the byte map */
+  --line: #e8dce3;         /* thin lines */
+  --error: #b3202c;        /* error messages */
+  --error-page: #fdf1f1;   /* background of error messages */
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1.0625rem/1.5 "Inter", "Segoe UI", sans-serif;
+}
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Top: introduction and byte map ---------- */
+
+.top {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.wordmark { margin: 0 0 3rem; font-size: 1.375rem; font-weight: 600; letter-spacing: -0.03em; }
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(3rem, 6.4vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+h1 span { display: block; white-space: nowrap; }
+
+h1 .second { color: var(--accent); }
+
+.lead { max-width: 28rem; margin: 0 0 2rem; font-size: 1.1875rem; letter-spacing: -0.012em; color: var(--text-soft); }
+
+.button {
+  padding: 0.9rem 1.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button:hover { background: var(--accent-hover); }
+.button[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+
+.hint { max-width: 26rem; margin: 0.9rem 0 0; font-size: 0.9375rem; color: var(--text-soft); }
+.status { margin: 1.25rem 0 0; font-weight: 600; }
+.status:empty { display: none; }
+.error {
+  max-width: 28rem;
+  margin: 1.25rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  background: var(--error-page);
+  color: var(--error);
+  font-weight: 600;
+}
+
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 1.1rem 2.5rem; margin: 2rem 0 0; }
+.facts .wide { grid-column: 1 / -1; }
+.facts dt { font-size: 0.9375rem; color: var(--text-soft); }
+.facts dd { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* ---------- Byte map: a bigger square means a more common byte ---------- */
+
+.grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; cursor: crosshair; }
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--cell);
+  font-size: clamp(0.5rem, 1.25vw, 1rem);
+  font-weight: 600;
+  line-height: 1;
+}
+.cell i {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scale(var(--side, 0));
+  transition: transform 500ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: calc(var(--row) * 22ms);
+}
+.cell b { position: relative; font-weight: inherit; color: var(--text-soft); }
+.has-file .cell b { opacity: 0; }
+.has-file .cell.large b { opacity: 1; color: var(--on-accent); }
+.cell.current { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 1; }
+
+.readout { min-height: 3em; margin: 0.9rem 0 0; font-variant-numeric: tabular-nums; }
+
+/* Shown while a file is held over the page */
+.dragging .grid { outline: 6px solid var(--accent); outline-offset: 6px; }
+
+/* ---------- Results ---------- */
+
+.results-inner { max-width: 76rem; margin: 0 auto; padding: 0 2rem 5rem; }
+.results-inner::before { content: ""; display: block; margin-bottom: 3.5rem; border-top: 1px solid var(--line); }
+h2 { margin: 0 0 0.5rem; font-size: 2.25rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.04em; }
+.results-note { max-width: 36rem; margin: 0 0 2.25rem; color: var(--text-soft); }
+
+/* The rows share the list's columns, so all bars are drawn to the same scale. */
+.top-bytes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 1.5rem;
+  list-style: none;
+  margin: 0 0 2.5rem;
+  padding: 0;
+}
+.top-bytes li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 0.3rem 0;
+}
+.top-bytes .name { font-size: 1.1875rem; font-weight: 600; }
+.top-bytes .track { height: 1.5rem; }
+.top-bytes .bar { display: block; height: 100%; min-width: 2px; background: var(--accent); }
+.top-bytes .number { text-align: right; font-variant-numeric: tabular-nums; }
+
+summary { width: fit-content; cursor: pointer; font-weight: 600; color: var(--accent); }
+table { width: 100%; max-width: 40rem; margin-top: 1.25rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 0.45rem 0.75rem 0.45rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+th:nth-child(n+3), td:nth-child(n+3) { padding-right: 0; text-align: right; }
+
+/* ---------- Small screens and reduced motion ---------- */
+
+@media (max-width: 52rem) {
+  .top { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding: 1.5rem 1.25rem 2.5rem; }
+  .wordmark { margin-bottom: 1.75rem; }
+  h1 { font-size: clamp(2.75rem, 14vw, 5rem); }
+  .grid { gap: 1px; }
+  .cell { font-size: clamp(0.5rem, 2.6vw, 1rem); }
+  .results-inner { padding: 0 1.25rem 3rem; }
+  .results-inner::before { margin-bottom: 2.5rem; }
+  .top-bytes { column-gap: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell i { transition: none; }
+}

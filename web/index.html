@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FileSik, a lossless file compressor built with Huffman coding.">
+  <title>FileSik</title>
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="top">
+    <div class="intro">
+      <p class="wordmark">FileSik</p>
+      <h1><span>Less size.</span> <span class="second">Same data.</span></h1>
+      <p class="lead">Every file is a long row of bytes, and some bytes appear far more
+        often than others. Choose a file to see which ones fill it.</p>
+
+      <input id="fileInput" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <button id="chooseButton" class="button" type="button">Choose a file</button>
+      <p id="hint" class="hint">Or drop one anywhere on this page. Up to 100 MB. It stays on this computer.</p>
+
+      <p id="status" class="status" role="status"></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <dl id="facts" class="facts" hidden>
+        <div class="wide"><dt>File</dt><dd id="factName"></dd></div>
+        <div><dt>Size</dt><dd id="factSize"></dd></div>
+        <div><dt>Different bytes</dt><dd id="factUnique"></dd></div>
+      </dl>
+    </div>
+
+    <section class="map" aria-label="Byte map">
+      <!-- app.js fills this with 256 cells, one for each possible byte -->
+      <div id="grid" class="grid" role="img" tabindex="0"
+           aria-label="Map of all 256 byte values. Use the arrow keys to read each one."></div>
+      <p id="readout" class="readout" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <section id="results" class="results" aria-labelledby="resultsTitle" hidden>
+    <div class="results-inner">
+      <h2 id="resultsTitle">Most common bytes</h2>
+      <p class="results-note">Huffman coding will give these the shortest codes. Compression
+        is the next part of FileSik and is not ready yet.</p>
+      <ol id="topBytes" class="top-bytes"></ol>
+      <details>
+        <summary id="allSummary"></summary>
+        <table>
+          <thead><tr><th scope="col">Byte</th><th scope="col">Character</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
+          <tbody id="allBytes"></tbody>
+        </table>
+      </details>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
