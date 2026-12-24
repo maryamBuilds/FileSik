@@ -30,19 +30,33 @@ The program prints how many times each byte appears in the file.
 
 ## Web page
 
-Build the program first (see above), then run this in the same folder:
+The page runs our C++ code inside the browser. `src/web.cpp` is compiled to
+WebAssembly, and the result is saved in the repo as `web/filesik.wasm`. No file
+is uploaded anywhere.
+
+To open the page on your own computer:
 
 ```
 python server.py
 ```
 
-The page opens at http://localhost:8000. Press Ctrl+C in the terminal to stop
-it. After you change the C++ code, build again so the page uses the new version.
+It opens at http://localhost:8000. Press Ctrl+C in the terminal to stop it.
+
+Online, Vercel publishes the `web` folder. The settings are in `vercel.json`.
+
+After you change `src/web.cpp` or `src/FrequencyMap.h`, build the WebAssembly
+file again and commit it. This needs [Emscripten](https://emscripten.org):
+
+```
+em++ -std=c++17 -O2 --no-entry -s STANDALONE_WASM src/web.cpp -o web/filesik.wasm
+```
 
 ## Files
 
 - `src/FrequencyMap.h`: our hash map, which stores a count for each byte
 - `src/main.cpp`: reads the file and prints the counts
-- `server.py`: runs the C++ program for the web page and sends back its numbers
+- `src/web.cpp`: the same counting, for the web page
+- `server.py`: opens the web page on your own computer
 - `web/index.html`, `web/style.css`, `web/app.js`: the page
+- `web/filesik.wasm`: `src/web.cpp`, compiled for the browser
 - `web/fonts/`: the Inter font and its license
